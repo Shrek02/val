@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Aruza ❤️</title>
+
+    <style>
+      body {
+        margin: 0;
+        height: 100vh;
+        overflow: hidden;
+        background: linear-gradient(135deg, #ff758c, #ff7eb3);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: "Segoe UI", sans-serif;
+        color: white;
+        text-align: center;
+      }
+
+      /* ===== EFFECTS LAYER ===== */
+      #effects-layer {
+        position: fixed;
+        inset: 0;
+        z-index: 999;
+        pointer-events: none;
+      }
+
+      /* ===== FLOATING INITIALS ===== */
+      .initial-wrapper {
+        position: absolute;
+        bottom: -20vh;
+        animation: driftUp 22s linear forwards;
+        opacity: 0.25;
+      }
+
+      .initial {
+        font-size: 3rem;
+        animation: pulse 1.2s ease-in-out infinite;
+        filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.35));
+        white-space: nowrap;
+      }
+
+      /* ===== FLOATING BACKGROUND HEARTS ===== */
+      .bg-heart-wrapper {
+        position: absolute;
+        bottom: -15vh;
+        animation: driftUp 18s linear forwards;
+        opacity: 0.3;
+      }
+
+      .bg-heart {
+        font-size: 2rem;
+        animation: pulse 1.2s ease-in-out infinite;
+      }
+
+      @keyframes driftUp {
+        from {
+          transform: translateY(0);
+        }
+        to {
+          transform: translateY(-140vh);
+        }
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.12);
+        }
+      }
+
+      /* ===== CARD ===== */
+      .card {
+        position: relative;
+        z-index: 10;
+        background: rgba(255, 255, 255, 0.18);
+        backdrop-filter: blur(10px);
+        padding: 40px;
+        border-radius: 20px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+        max-width: 420px;
+        width: 90%;
+      }
+
+      h1 {
+        font-size: 2rem;
+        margin-bottom: 10px;
+      }
+
+      p {
+        font-size: 1.1rem;
+        margin-bottom: 25px;
+        line-height: 1.6;
+      }
+
+      .buttons {
+        position: relative;
+        min-height: 120px;
+      }
+
+      button {
+        padding: 12px 26px;
+        font-size: 1rem;
+        border-radius: 30px;
+        border: none;
+        cursor: pointer;
+        margin: 8px;
+        transition: transform 0.2s ease;
+      }
+
+      button:hover {
+        transform: scale(1.05);
+      }
+
+      #musicBtn {
+        background: rgba(255, 255, 255, 0.9);
+        color: #ff4f7a;
+        margin-bottom: 20px;
+        font-size: 0.9rem;
+      }
+
+      .answer-btn {
+        background: white;
+        color: #ff4f7a;
+        width: 100%;
+      }
+
+      #yesBtn {
+        background: white;
+        color: #ff4f7a;
+      }
+
+      #noBtn {
+        background: transparent;
+        color: white;
+        border: 2px solid white;
+        position: absolute;
+      }
+
+      /* ===== HEART BURST ===== */
+      .burst-heart {
+        position: absolute;
+        font-size: 1.6rem;
+        animation: burst 1.6s ease-out forwards;
+      }
+
+      @keyframes burst {
+        from {
+          transform: translate(0, 0) scale(1);
+          opacity: 1;
+        }
+        to {
+          transform: translate(var(--x), var(--y)) scale(1.5);
+          opacity: 0;
+        }
+      }
+
+      /* ===== HEART RAIN ===== */
+      .rain-heart {
+        position: absolute;
+        top: -20px;
+        font-size: 1.8rem;
+        animation: rain 4s linear forwards;
+        opacity: 0.9;
+      }
+
+      @keyframes rain {
+        from {
+          transform: translateY(0);
+        }
+        to {
+          transform: translateY(120vh);
+          opacity: 0;
+        }
+      }
+
+      /* ===== FINAL OVERLAY ===== */
+      .final-overlay {
+        position: fixed;
+        inset: 0;
+        background: linear-gradient(135deg, #ff4f7a, #ff9a9e);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 50;
+        animation: fadeIn 0.8s ease forwards;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="card" id="card">
+      <button id="musicBtn">▶ Play our song</button>
+
+      <h1 id="questionTitle"></h1>
+      <p id="questionText"></p>
+
+      <div class="buttons" id="answerButtons"></div>
+    </div>
+
+    <div id="effects-layer"></div>
+
+    <audio id="song" loop>
+      <source src="pretty-little-baby.mp3" type="audio/mpeg" />
+    </audio>
+
+    <script>
+      const song = document.getElementById("song");
+      const effects = document.getElementById("effects-layer");
+      const musicBtn = document.getElementById("musicBtn");
+
+      const questionTitle = document.getElementById("questionTitle");
+      const questionText = document.getElementById("questionText");
+      const answerButtons = document.getElementById("answerButtons");
+
+      let musicPlaying = false;
+      let bgInterval = null;
+      let rainInterval = null;
+      let step = 0;
+
+      const initials = ["S ❤️ A", "S 💖 A", "S 💗 A"];
+
+      const questions = [
+        {
+          title: "Just curious…",
+          text: "What’s your favorite little thing we do together?",
+          answers: [
+            "Late-night talks",
+            "Laughing over nothing",
+            "Sharing music",
+            "All the tiny things 💕",
+          ],
+        },
+        {
+          title: "Be honest 💗",
+          text: "How do you usually feel when we spend time together?",
+          answers: ["Calm", "Happy", "Safe", "All of the above ✨"],
+        },
+        {
+          title: "Us, in one word",
+          text: "Which word feels most like us right now?",
+          answers: ["Cozy", "Sweet", "Comforting", "Something special 💖"],
+        },
+        {
+          title: "One last thing…",
+          text: "If today were a memory, would you want me in it?",
+          answers: [
+            "Of course ❤️",
+            "I already do",
+            "I wouldn’t change a thing",
+          ],
+        },
+      ];
+
+      function spawnInitial() {
+        const wrap = document.createElement("div");
+        wrap.className = "initial-wrapper";
+        wrap.style.left = Math.random() * 100 + "vw";
+        wrap.innerHTML = `<div class="initial">${initials[Math.floor(Math.random() * initials.length)]}</div>`;
+        document.body.appendChild(wrap);
+        setTimeout(() => wrap.remove(), 22000);
+      }
+
+      function spawnBgHeart() {
+        const wrap = document.createElement("div");
+        wrap.className = "bg-heart-wrapper";
+        wrap.style.left = Math.random() * 100 + "vw";
+        wrap.innerHTML = `<div class="bg-heart">💗</div>`;
+        document.body.appendChild(wrap);
+        setTimeout(() => wrap.remove(), 18000);
+      }
+
+      function startBackground() {
+        if (bgInterval) return;
+        spawnInitial();
+        spawnBgHeart();
+        bgInterval = setInterval(() => {
+          spawnInitial();
+          spawnBgHeart();
+        }, 3500);
+      }
+
+      musicBtn.onclick = () => {
+        if (!musicPlaying) {
+          song.play();
+          musicBtn.textContent = "⏸ Pause our song";
+          startBackground();
+        } else {
+          song.pause();
+          musicBtn.textContent = "▶ Play our song";
+        }
+        musicPlaying = !musicPlaying;
+      };
+
+      function renderQuestion() {
+        const q = questions[step];
+        questionTitle.textContent = q.title;
+        questionText.textContent = q.text;
+        answerButtons.innerHTML = "";
+
+        q.answers.forEach((ans) => {
+          const btn = document.createElement("button");
+          btn.className = "answer-btn";
+          btn.textContent = ans;
+          btn.onclick = () => {
+            step++;
+            step < questions.length ? renderQuestion() : showFinal();
+          };
+          answerButtons.appendChild(btn);
+        });
+      }
+
+      function showFinal() {
+        questionTitle.textContent = "So…";
+        questionText.textContent = "Will you be my Valentine? ❤️";
+        answerButtons.innerHTML = `
+        <button id="yesBtn">YES 💖</button>
+        <button id="noBtn">NO 😤</button>
+      `;
+
+        const yesBtn = document.getElementById("yesBtn");
+        const noBtn = document.getElementById("noBtn");
+
+        noBtn.onmouseover = () => {
+          noBtn.style.left = Math.random() * 240 + "px";
+          noBtn.style.top = Math.random() * 70 + "px";
+        };
+
+        yesBtn.onclick = finalYes;
+      }
+
+      function heartBurst(x, y) {
+        for (let i = 0; i < 36; i++) {
+          const h = document.createElement("div");
+          h.className = "burst-heart";
+          h.textContent = "💗";
+          h.style.left = x + "px";
+          h.style.top = y + "px";
+          const a = Math.random() * Math.PI * 2;
+          const d = 120 + Math.random() * 120;
+          h.style.setProperty("--x", Math.cos(a) * d + "px");
+          h.style.setProperty("--y", Math.sin(a) * d + "px");
+          effects.appendChild(h);
+          setTimeout(() => h.remove(), 1600);
+        }
+      }
+
+      function startHeartRain() {
+        if (rainInterval) return;
+        rainInterval = setInterval(() => {
+          const h = document.createElement("div");
+          h.className = "rain-heart";
+          h.textContent = "💗";
+          h.style.left = Math.random() * 100 + "vw";
+          effects.appendChild(h);
+          setTimeout(() => h.remove(), 4000);
+        }, 220);
+      }
+
+      function finalYes(e) {
+        if (!musicPlaying) song.play();
+
+        const r = e.target.getBoundingClientRect();
+        heartBurst(r.left + r.width / 2, r.top + r.height / 2);
+
+        setTimeout(() => {
+          const overlay = document.createElement("div");
+          overlay.className = "final-overlay";
+          overlay.innerHTML = `
+          <div>
+            <h1 style="font-size:3rem;">Aruza said YES 💘</h1>
+            <p style="font-size:1.3rem;">
+              Shikhar & Aruza — always.<br/>
+              Happy Valentine’s Day, my pretty little baby ❤️
+            </p>
+          </div>
+        `;
+          document.body.appendChild(overlay);
+          startHeartRain();
+        }, 600);
+      }
+
+      renderQuestion();
+    </script>
+  </body>
+</html>
